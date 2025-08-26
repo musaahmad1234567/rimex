@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Song...</title>
+  <style>
+    :root{
+      --bg:#0b1020;           /* dark navy */
+      --bg-2:#0e1428;         /* slightly lighter */
+      --text:#e5e7eb;         /* gray-200 */
+      --muted:#9aa3b2;        /* slate-400 */
+      --card:#0f172a;         /* slate-900 */
+      --accent:#2563eb;       /* blue-600 */
+      --ok:#10b981;           /* emerald */
+      --warn:#f59e0b;         /* amber */
+      --danger:#ef4444;       /* red */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial; 
+      color:var(--text); background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(37,99,235,.12), transparent 60%),
+        radial-gradient(1000px 600px at 120% 10%, rgba(34,197,94,.10), transparent 60%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+      min-height:100%;
+    }
+
+    .container{max-width:1100px; margin:24px auto; padding:16px}
+
+    /* Fake Google header */
+    .gbar{display:flex; align-items:center; gap:16px; margin-bottom:14px}
+    .goog{
+      font-weight:800; font-size:28px; letter-spacing:.5px;
+      display:inline-flex; gap:2px; align-items:baseline;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
+      user-select:none
+    }
+    .goog span:nth-child(1){color:#4285F4}
+    .goog span:nth-child(2){color:#EA4335}
+    .goog span:nth-child(3){color:#FBBC05}
+    .goog span:nth-child(4){color:#4285F4}
+    .goog span:nth-child(5){color:#34A853}
+    .goog span:nth-child(6){color:#EA4335}
+
+    .searchbar{
+      flex:1; display:flex; background:#0f172a; border:1px solid #1f2a44; 
+      border-radius:999px; padding:10px 14px; gap:8px; align-items:center;
+      box-shadow: var(--shadow);
+    }
+    .searchbar input{
+      flex:1; background:transparent; border:none; outline:none; color:var(--text);
+      font-size:16px; padding:4px
+    }
+    .btn{
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      border:1px solid #263757; background:#0e162b; color:var(--text);
+      padding:10px 14px; border-radius:12px; cursor:pointer;
+      box-shadow: var(--shadow); transition:.2s ease; font-weight:600
+    }
+    .btn:hover{transform:translateY(-1px); filter:brightness(1.1)}
+
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:18px}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr}}
+
+    .card{
+      background: rgba(13,20,40,.8);
+      border: 1px solid #1f2a44; border-radius: var(--radius); padding:18px; 
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Search Result (lyrics) */
+    .res-title{font-size:22px; font-weight:800; margin:0 0 8px}
+    .res-url{color:#86efac; font-size:13px; margin-bottom:10px}
+    .res-snippet{color:#cbd5e1}
+
+    .lyrics{
+      margin-top:14px; max-height:55vh; overflow:auto; scroll-behavior:smooth;
+      padding-right:6px
+    }
+    .lyrics::-webkit-scrollbar{width:10px}
+    .lyrics::-webkit-scrollbar-thumb{background:#263757; border-radius:999px}
+
+    .line{padding:10px 12px; border-radius:12px; margin:4px 0; border:1px solid transparent; opacity:.55; transition:.22s}
+    .line:hover{border-color:#263757; opacity:.8}
+    .line.active{
+      opacity:1; border-color:#2f4472; 
+      box-shadow: 0 6px 20px rgba(37,99,235,.25), inset 0 0 0 1px rgba(255,255,255,.04);
+      transform: translateX(2px);
+      background: linear-gradient(180deg, rgba(37,99,235,.12), rgba(37,99,235,.05));
+    }
+    .line .ts{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color:#8ab4f8; font-size:12px; margin-right:10px}
+    .line .txt{font-size:18px; line-height:1.5}
+
+    .controls{display:flex; flex-wrap:wrap; gap:10px; margin:10px 0 4px}
+    .controls input[type="file"]{display:none}
+    .pill{background:#0e162b; border:1px dashed #2b3b60; border-radius:12px; padding:10px 12px; font-size:13px}
+    .badge{display:inline-flex; align-items:center; gap:8px; border:1px solid #2b3b60; border-radius:999px; padding:8px 12px; font-size:12px; color:#cbd5e1}
+
+    .muted{color:var(--muted)}
+    .row{display:flex; gap:10px; align-items:center}
+
+    .progress{height:8px; background:#11172a; border-radius:999px; overflow:hidden; border:1px solid #1f2a44; margin-top:8px}
+    .bar{height:100%; width:0%; background: linear-gradient(90deg, #3b82f6, #22c55e, #f59e0b, #ef4444); transition: width .1s linear}
+
+    /* Right column */
+    .card h3{margin:0 0 10px}
+    .grid label{display:block; font-size:12px; color:#9fb0c8; margin:8px 0 6px}
+    input[type="text"], textarea{
+      width:100%; background:#0f172a; border:1px solid #263757; border-radius:12px; color:var(--text);
+      padding:10px 12px; outline: none; box-shadow: var(--shadow);
+    }
+    textarea{min-height:180px; resize:vertical}
+
+    .switch{position:relative; width:48px; height:26px}
+    .switch input{display:none}
+    .slider{position:absolute; inset:0; background:#1b2743; border-radius:999px; border:1px solid #2a3d68}
+    .knob{position:absolute; top:2px; left:2px; width:22px; height:22px; background:#e5e7eb; border-radius:999px; transition:.2s}
+    .switch input:checked + .slider{background:#1a2b52}
+    .switch input:checked + .slider .knob{transform: translateX(22px); background:#9ed1ff}
+
+    .footer{margin-top:18px; color:#8aa0bf; font-size:12px; text-align:center}
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background:#0e162b; border:1px solid #2b3b60; border-radius:6px; padding:2px 6px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="gbar">
+      <div class="goog" aria-hidden="true">
+        <span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span>
+      </div>
+      <div class="searchbar" role="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3" stroke="#8fb3ff" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="7" stroke="#8fb3ff" stroke-width="2"/></svg>
+        <input id="query" type="text" value="lirik lagu (judul)" aria-label="Kueri"/>
+        <button class="btn" id="applyQuery" title="Terapkan ke tampilan">Terapkan</button>
+      </div>
+      <label class="switch" title="Toggle dark/light">
+        <input id="themeToggle" type="checkbox" checked>
+        <span class="slider"><span class="knob"></span></span>
+      </label>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: Fake search result with lyrics -->
+      <section class="card" aria-labelledby="resTitle">
+        <h2 id="resTitle" class="res-title">Lirik — <span id="songTitle">Back To Friends</span> · <span id="songArtist">Muhekk</span></h2>
+        <div class="res-url">https://example.com/lirik/<span id="slug">contoh-judul</span></div>
+        <p class="res-snippet">Masukkan audio + LRC, lalu teks akan sinkron mengikuti musik (gaya “Lirik Back To Friends”).</p>
+        
+        <div class="controls">
+          <label class="badge" for="audioInput">🎵 Pilih Audio (MP3)</label>
+          <input id="audioInput" type="file" accept="audio/*">
+          <button class="btn" id="playBtn">▶️ Play</button>
+          <button class="btn" id="pauseBtn">⏸️ Pause</button>
+          <button class="btn" id="stopBtn">⏹️ Stop</button>
+          <span class="pill">⌛ <span id="time">0:00</span> / <span id="dur">0:00</span></span>
+        </div>
+        
+        <audio id="player" preload="metadata" hidden></audio>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+
+        <div id="lyrics" class="lyrics" role="log" aria-live="polite"></div>
+      </section>
+
+      <!-- RIGHT: Editor / settings -->
+      <aside class="card" aria-labelledby="editTitle">
+        <h3 id="editTitle">Editor</h3>
+        <label>Judul Lagu</label>
+        <input id="titleInput" type="text" value="Back To Friends"/>
+        <label>Artis</label>
+        <input id="artistInput" type="text" value="Muhekk"/>
+        <label>LRC / Lirik (support timestamp [mm:ss.xx])</label>
+        <textarea id="lrcInput" spellcheck="false">[00:15.00] (Instrumental)
+[00:30.00] Touch my body tender cause the feeling makes me weak
+[00:34.00] Kicking off the covers
+[00:41.00] I see the ceiling while you're looking down at me
+
+[00:45.00] How can we go back to being friends
+[00:51.00] When we just shared a bed?
+[00:55.00] How can you look at me and pretend
+[01:01.00] I'm someone you've never met?
+
+[01:05.00] It was last December
+[01:11.00] You were layin' on my chest
+[01:15.00] I still remember
+[01:22.00] I was scared to take a breath, didn't want you to move your head
+
+[01:27.00] How can we go back to being friends
+[01:32.00] When we just shared a bed? (yeah)
+[01:37.00] How can you look at me and pretend
+[01:42.00] I'm someone you've never met?
+
+[01:49.00] The devil in your eyes
+[01:53.00] Won't deny the lies
+[01:59.00] You've said, I'm holding on too tight
+[02:14.00] While you let go, this is casual
+
+[02:19.00] How can we go back to being friends
+[02:24.00] When we just shared a bed? (yeah)
+[02:29.00] How can you look at me and pretend
+[02:34.00] I'm someone you've never met?
+
+[02:39.00] How can we go back to being friends
+[02:44.00] When we just shared a bed? (yeah)
+[02:49.00] How can you look at me and pretend
+[03:02.00] I'm someone you've never met?
+
+
+</textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="loadLrc">Muat Lirik</button>
+          <button class="btn" id="clearLrc">Bersihkan</button>
+        </div>
+        <p class="muted" style="margin-top:10px">
+          Tips: Kamu bisa pakai format <span class="kbd">.lrc</span>. Jika tanpa timestamp, aplikasi akan membagi durasi audio secara rata.
+        </p>
+      </aside>
+    </div>
+
+    <p class="footer">Dibuat oleh hacker muhekk dengan “Lirik Back To Friends” (single HTML, offline). Ganti judul/artis, tempel lirik, pilih audio — selesai!</p>
+  </div>
+
+  <script>
+    const qs = sel => document.querySelector(sel);
+    const el = {
+      query: qs('#query'), applyQuery: qs('#applyQuery'),
+      titleInput: qs('#titleInput'), artistInput: qs('#artistInput'),
+      songTitle: qs('#songTitle'), songArtist: qs('#songArtist'), slug: qs('#slug'),
+      lrcInput: qs('#lrcInput'), loadLrc: qs('#loadLrc'), clearLrc: qs('#clearLrc'),
+      lyrics: qs('#lyrics'),
+      player: qs('#player'), audioInput: qs('#audioInput'),
+      playBtn: qs('#playBtn'), pauseBtn: qs('#pauseBtn'), stopBtn: qs('#stopBtn'),
+      time: qs('#time'), dur: qs('#dur'), bar: qs('#bar'),
+      themeToggle: qs('#themeToggle')
+    };
+
+    let entries = []; // [{time, text}]
+    let autoSpacing = false;
+
+    function slugify(s){
+      return s.toLowerCase().replace(/[^a-z0-9\s-]/g,'').trim().replace(/\s+/g,'-').replace(/-+/g,'-');
+    }
+
+    function fmtTime(sec){
+      if(!isFinite(sec)) return '0:00';
+      const m = Math.floor(sec/60), s = Math.floor(sec%60); 
+      return m + ':' + String(s).padStart(2,'0');
+    }
+
+    function parseLRC(text){
+      const lines = text.split(/\r?\n/);
+      const out = [];
+      for(const raw of lines){
+        const line = raw.trim();
+        if(!line) continue;
+        const match = line.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,2}))?\]\s*(.*)$/);
+        if(match){
+          const mm = parseInt(match[1],10); const ss = parseInt(match[2],10); const cs = match[3]? parseInt(match[3],10) : 0;
+          const t = mm*60 + ss + cs/100; const txt = match[4] || '';
+          out.push({time:t, text:txt || ''});
+        }else{
+          // no timestamp -> temporary placeholder, time will be spaced later
+          out.push({time:null, text:line});
+        }
+      }
+      // sort by time when available
+      out.sort((a,b)=>{
+        if(a.time==null && b.time==null) return 0;
+        if(a.time==null) return 1;
+        if(b.time==null) return -1;
+        return a.time - b.time;
+      });
+      return out;
+    }
+
+    function renderLyrics(){
+      el.lyrics.innerHTML = '';
+      for(const {time, text} of entries){
+        const div = document.createElement('div');
+        div.className = 'line';
+        const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = time==null? '--:--' : fmtTime(time);
+        const txt = document.createElement('span'); txt.className='txt'; txt.textContent = text || '\u00A0';
+        div.append(ts, txt); el.lyrics.append(div);
+      }
+    }
+
+    function highlight(i){
+      const nodes = el.lyrics.children; if(!nodes.length) return;
+      for(let k=0;k<nodes.length;k++) nodes[k].classList.toggle('active', k===i);
+      // auto scroll into view (center-ish)
+      const active = nodes[i]; if(active){
+        const parent = el.lyrics;
+        const top = active.offsetTop - parent.clientHeight/2 + active.clientHeight/2;
+        parent.scrollTo({top, behavior:'smooth'});
+      }
+    }
+
+    function currentIndex(t){
+      if(!entries.length) return 0;
+      for(let i=0;i<entries.length;i++){
+        const thisT = entries[i].time ?? (i*autoStep);
+        const nextT = (entries[i+1]?.time ?? ((i+1)*autoStep)) ?? Infinity;
+        if(t >= thisT && t < nextT) return i;
+      }
+      return entries.length-1;
+    }
+
+    let autoStep = 2; // seconds per line when no timestamps
+
+    // Audio wiring
+    el.audioInput.addEventListener('change', (e)=>{
+      const file = e.target.files?.[0]; if(!file) return;
+      const url = URL.createObjectURL(file);
+      el.player.src = url; el.player.load();
+    });
+
+    el.player.addEventListener('loadedmetadata', ()=>{
+      el.dur.textContent = fmtTime(el.player.duration);
+      // recompute spacing if needed
+      if(autoSpacing){
+        autoStep = el.player.duration / Math.max(entries.length,1);
+      }
+    });
+
+    el.player.addEventListener('timeupdate', ()=>{
+      el.time.textContent = fmtTime(el.player.currentTime);
+      const pct = (el.player.currentTime / (el.player.duration||1))*100; el.bar.style.width = pct + '%';
+      const idx = currentIndex(el.player.currentTime);
+      highlight(idx);
+    });
+
+    el.playBtn.addEventListener('click', ()=> el.player.play());
+    el.pauseBtn.addEventListener('click', ()=> el.player.pause());
+    el.stopBtn.addEventListener('click', ()=>{el.player.pause(); el.player.currentTime=0});
+
+    // LRC / editor wiring
+    function loadFromTextarea(){
+      entries = parseLRC(el.lrcInput.value);
+      autoSpacing = entries.every(e=>e.time==null);
+      if(autoSpacing && isFinite(el.player.duration)){
+        autoStep = el.player.duration / Math.max(entries.length,1);
+      }
+      renderLyrics();
+      highlight(0);
+    }
+ 
+    el.loadLrc.addEventListener('click', loadFromTextarea);
+    el.clearLrc.addEventListener('click', ()=>{ el.lrcInput.value=''; entries=[]; renderLyrics(); });
+
+    // Title/artist/query
+    function applyMeta(){
+      el.songTitle.textContent = el.titleInput.value || 'Tanpa Judul';
+      el.songArtist.textContent = el.artistInput.value || '—';
+      const s = `${el.query.value||'lirik'} — ${el.titleInput.value||''}`.trim(); document.title = s || 'Lirik';
+      el.slug.textContent = slugify(el.titleInput.value||'tanpa-judul');
+    }
+
+    el.applyQuery.addEventListener('click', applyMeta);
+    el.titleInput.addEventListener('input', applyMeta);
+    el.artistInput.addEventListener('input', applyMeta);
+
+    // Theme toggle (dark/light)
+    el.themeToggle.addEventListener('change', ()=>{
+      const dark = el.themeToggle.checked;
+      document.documentElement.style.setProperty('--bg', dark? '#0b1020':'#f6f7fb');
+      document.documentElement.style.setProperty('--bg-2', dark? '#0e1428':'#eef1f7');
+      document.documentElement.style.setProperty('--text', dark? '#e5e7eb':'#0b1020');
+      document.documentElement.style.setProperty('--muted', dark? '#9aa3b2':'#475569');
+      document.documentElement.style.setProperty('--card', dark? '#0f172a':'#ffffff');
+      document.body.style.background = dark
+        ? 'radial-gradient(1200px 800px at 10% -10%, rgba(37,99,235,.12), transparent 60%),\n           radial-gradient(1000px 600px at 120% 10%, rgba(34,197,94,.10), transparent 60%),\n           linear-gradient(180deg, #0b1020, #0e1428)'
+        : 'linear-gradient(180deg, #f6f7fb, #eef1f7)';
+    });
+
+    // Init
+    applyMeta();
+    loadFromTextarea();
+  </script>
+</body>
+</html>
